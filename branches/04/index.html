@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#02040a" />
+  <meta name="description" content="An immersive particle-planet reflection experience." />
+  <title>Among Others</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%2302040a'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23eefaff' stroke-width='3'/%3E%3Cellipse cx='32' cy='32' rx='27' ry='9' fill='none' stroke='%2362c9ff' stroke-width='2' transform='rotate(-18 32 32)'/%3E%3C/svg%3E" />
+  <style>
+    :root { color-scheme: dark; --white:#f6fbff; --blue:#73d7ff; --muted:#7690a6; }
+    * { box-sizing: border-box; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#02040a; }
+    body { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:var(--white); }
+    canvas { position:fixed; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; }
+    canvas:active { cursor:grabbing; }
+    .vignette { position:fixed; inset:0; pointer-events:none; background:radial-gradient(circle at 50% 53%, transparent 10%, rgba(1,5,15,.08) 42%, rgba(0,1,5,.72) 100%); }
+    main { position:relative; z-index:2; height:100%; pointer-events:none; display:grid; grid-template-rows:auto 1fr auto; padding:clamp(28px,5vh,58px) clamp(22px,5vw,72px) clamp(24px,4vh,48px); }
+    header { text-align:center; }
+    .eyebrow { margin:0 0 14px; color:#66839b; font-size:.72rem; letter-spacing:.32em; text-transform:uppercase; transition:opacity .35s ease; }
+    h1 { margin:0 auto; max-width:920px; font-size:clamp(1.55rem,3.25vw,3.25rem); line-height:1.08; letter-spacing:.055em; font-weight:520; text-wrap:balance; text-shadow:0 0 28px rgba(151,222,255,.2); transition:opacity .25s ease, transform .25s ease; }
+    .choices { align-self:end; display:flex; align-items:flex-end; justify-content:center; gap:clamp(18px,5vw,80px); pointer-events:auto; }
+    .choice { appearance:none; border:0; background:none; color:#526777; padding:14px 0 11px; min-width:110px; font:500 clamp(.72rem,1.05vw,.95rem)/1 ui-sans-serif, sans-serif; letter-spacing:.22em; cursor:pointer; position:relative; transition:color .35s ease, text-shadow .35s ease, transform .35s ease; }
+    .choice::after { content:""; position:absolute; left:50%; bottom:0; width:0; height:1px; background:linear-gradient(90deg,transparent,#dff8ff,transparent); transform:translateX(-50%); box-shadow:0 0 9px #6fd3ff; transition:width .35s ease; }
+    .choice.active { color:#f3fbff; text-shadow:0 0 13px rgba(125,217,255,.8); transform:translateY(-3px); }
+    .choice.active::after { width:82%; }
+    .hint { position:fixed; z-index:3; left:clamp(20px,4vw,54px); top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:12px; color:#577083; font-size:.68rem; letter-spacing:.18em; text-transform:uppercase; writing-mode:vertical-rl; pointer-events:none; }
+    .wheel { width:19px; height:31px; border:1px solid #48677e; border-radius:11px; position:relative; }
+    .wheel::before { content:""; position:absolute; width:2px; height:6px; border-radius:2px; background:#d8f6ff; left:8px; top:6px; box-shadow:0 0 8px #8de0ff; animation:scroll 1.8s ease-in-out infinite; }
+    .counter { position:fixed; z-index:3; right:clamp(20px,4vw,54px); top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:8px; }
+    .counter i { width:2px; height:16px; background:#243746; transition:height .3s, background .3s, box-shadow .3s; }
+    .counter i.active { height:32px; background:#dff8ff; box-shadow:0 0 10px #5dc8ff; }
+    .flash { position:fixed; inset:0; z-index:4; pointer-events:none; background:#dff7ff; opacity:0; mix-blend-mode:screen; }
+    .flash.go { animation:flash .65s ease-out; }
+    .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+    @keyframes scroll { 0%,100%{transform:translateY(0);opacity:.25} 45%{opacity:1} 75%{transform:translateY(11px);opacity:.1} }
+    @keyframes flash { 0%{opacity:0} 20%{opacity:.14} 100%{opacity:0} }
+    @media (max-width:700px) {
+      main { padding:28px 18px 24px; }
+      .eyebrow { margin-bottom:10px; }
+      h1 { font-size:clamp(1.25rem,6vw,1.9rem); }
+      .choices { display:grid; grid-template-columns:1fr 1fr; gap:6px 24px; width:100%; }
+      .choice { min-width:0; }
+      .hint { top:auto; bottom:130px; left:18px; transform:none; writing-mode:horizontal-tb; }
+      .counter { right:16px; }
+    }
+    @media (prefers-reduced-motion:reduce) { .wheel::before { animation:none; } }
+    .choices { position:fixed; inset:0; height:100dvh; align-self:auto; display:block; pointer-events:none; }
+    .choice { position:absolute; left:50%; top:54%; margin:0; padding:18px 8px; min-width:0; white-space:nowrap; font-size:clamp(1.65rem,4.5vw,3.8rem); font-weight:600; letter-spacing:.18em; color:#b5e5ff; opacity:0; visibility:hidden; pointer-events:none; transform:translate(-50%,-50%) scale(.8); transition:opacity .32s ease, transform .65s ease, visibility .32s; }
+    .choice::after { display:none; }
+    .choice.active { opacity:1; visibility:visible; pointer-events:auto; transform:translate(-50%,-50%) scale(var(--word-scale,1)); color:#c2edff; text-shadow:0 0 3px #071626,0 0 12px #258bff,0 0 28px #1264dc,0 0 48px rgba(33,116,255,.55); }
+    .choice:focus-visible { outline:0; color:white; text-shadow:0 0 8px white,0 0 24px #258bff; }
+    @media(max-width:700px){ .choices{display:block;width:auto;} .choice{top:49%;font-size:clamp(1.35rem,6vw,2.4rem);} }
+  </style>
+<style id="portfolio-nav-style">.portfolio-back{position:fixed;top:24px;left:28px;z-index:2147483647;color:inherit!important;font:500 10px/1.2 Arial,sans-serif!important;letter-spacing:.14em;text-decoration:none!important;opacity:.62;mix-blend-mode:difference;transition:opacity .25s}.portfolio-back:hover{opacity:1}body{transition:opacity .48s ease}.portfolio-route-leaving{opacity:0!important}@media(max-width:640px){.portfolio-back{top:18px;left:18px;font-size:9px}}</style></head>
+<body><a class="portfolio-back" href="/?chapter=observations&index=3#observations">← BACK TO OBSERVATIONS</a><script src="/branches/portfolio-nav.js"></script>
+  <canvas id="space" aria-label="Interactive particle planet. Scroll to move closer and drag to rotate."></canvas>
+  <div class="vignette"></div>
+  <main>
+    <header>
+      <p class="eyebrow" id="eyebrow">01 — YOUR POSITION</p>
+      <h1 id="question">HOW DO YOU EXIST AMONG OTHERS?</h1>
+    </header>
+    <div></div>
+    <nav class="choices" id="choices" aria-label="Choose your answer"></nav>
+  </main>
+  <div class="hint"><span class="wheel"></span><span>scroll · drag · select</span></div>
+  <div class="counter" id="counter" aria-hidden="true"></div>
+  <div class="flash" id="flash"></div>
+  <div class="sr-only" id="status" aria-live="polite"></div>
+  <script>
+    const canvas = document.querySelector('#space');
+    const ctx = canvas.getContext('2d', { alpha:false });
+    const question = document.querySelector('#question');
+    const choicesEl = document.querySelector('#choices');
+    const counter = document.querySelector('#counter');
+    const status = document.querySelector('#status');
+    const flash = document.querySelector('#flash');
+    const eyebrow = document.querySelector('#eyebrow');
+    const phases = [
+      { q:'HOW DO YOU EXIST AMONG OTHERS?', e:'01 — YOUR POSITION', a:['APPROACH','OBSERVE','CONNECT','WITHDRAW'] },
+      { q:'Which connection matters most to you?', e:'02 — YOUR CONNECTION', a:['FAMILY','FRIEND','COMMUNITY','STRANGER'] }
+    ];
+    let phase=0, selected=0, wheelSum=0, spinY=0, spinX=-.08, targetY=0, targetX=-.08, dragging=false, lastX=0, lastY=0;
+    let pointerX=0, pointerY=0, pointerTargetX=0, pointerTargetY=0, pointerActive=false;
+    let scaleNow=.76, scaleTarget=.76, dpr=1, W=0, H=0, cx=0, cy=0, radius=240, lastT=0;
+    let travel=0, travelNow=0;
+    const cameraStops=[3.8,2.35,1.12,.16];
+    function cameraDistance(){
+      const i=Math.min(2,Math.floor(travelNow)), f=travelNow-i;
+      return cameraStops[i]+(cameraStops[i+1]-cameraStops[i])*f;
+    }
+    function project(q){
+      const distance=cameraDistance()-q.z;
+      if(distance<.075)return null;
+      const perspective=2.65/distance;
+      return {x:cx+q.x*radius*perspective,y:cy+q.y*radius*perspective,zoom:perspective,fade:Math.min(1,(distance-.075)/.22)};
+    }
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sphere=[], cloud=[], stars=[];
+    const TAU=Math.PI*2;
+    const rand=(a,b)=>a+Math.random()*(b-a);
+    const palette=[[252,249,250],[239,233,244],[226,216,236],[248,237,243],[214,207,224]];
+    function randomDirection(){
+      let x,y,z,l;
+      do { x=rand(-1,1); y=rand(-1,1); z=rand(-1,1); l=x*x+y*y+z*z; } while(l<.02||l>1);
+      l=Math.sqrt(l); return {x:x/l,y:y/l,z:z/l};
+    }
+    // A true random volume: no latitude/longitude sampling and no ordered point sequence.
+    for(let i=0;i<24000;i++){
+      const d=randomDirection();
+      const density=i<6500?rand(.88,1.03):Math.pow(Math.random(),.48);
+      const irregular=1+Math.sin(d.x*7+d.z*3)*.025+Math.sin(d.y*11-d.x*4)*.018+rand(-.035,.035);
+      const r=density*irregular;
+      sphere.push({x:d.x*r,y:d.y*r,z:d.z*r,s:rand(.22,1.02),p:Math.random()*TAU,c:(Math.random()*palette.length)|0,g:(Math.random()*9)|0});
+    }
+    // A loose volumetric shell mixed with short, broken orbital streams. No stream closes into a ring.
+    for(let i=0;i<10500;i++){
+      if(Math.random()<.76){
+        const d=randomDirection();
+        const r=1.08+Math.pow(Math.random(),1.7)*1.12;
+        cloud.push({x:d.x*r,y:d.y*r,z:d.z*r,s:rand(.2,1.18),p:Math.random()*TAU,c:(Math.random()*palette.length)|0,g:(Math.random()*15)|0,spark:Math.random()});
+      } else {
+        const stream=(Math.random()*11)|0;
+        const base=(stream/11)*TAU+rand(-.58,.58);
+        const arc=base+rand(-.52,.52);
+        const tilt=-1.1+(stream%6)*.39+rand(-.16,.16);
+        const yaw=(stream*1.73)%TAU;
+        const r=1.18+rand(0,.92), thickness=rand(-.16,.16);
+        let x=Math.cos(arc)*r, y=thickness, z=Math.sin(arc)*r;
+        let yy=y*Math.cos(tilt)-z*Math.sin(tilt), zz=y*Math.sin(tilt)+z*Math.cos(tilt);
+        let xx=x*Math.cos(yaw)+zz*Math.sin(yaw); zz=-x*Math.sin(yaw)+zz*Math.cos(yaw);
+        cloud.push({x:xx,y:yy,z:zz,s:rand(.24,1.28),p:Math.random()*TAU,c:(Math.random()*palette.length)|0,g:(stream+3)%15,spark:Math.random()});
+      }
+    }
+    for(let i=0;i<90;i++) stars.push({x:Math.random(),y:Math.random(),s:rand(.3,1.15),a:rand(.035,.2),p:Math.random()*TAU});
+
+    function resize(){
+      dpr=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; canvas.width=W*dpr; canvas.height=H*dpr;
+      ctx.setTransform(dpr,0,0,dpr,0,0); cx=W/2; cy=H*(W<700?.49:.54); radius=Math.min(W,H)*(W<700?.26:.245);
+    }
+    function matrix(ax,ay,az){
+      const sx=Math.sin(ax),cxm=Math.cos(ax),sy=Math.sin(ay),cym=Math.cos(ay),sz=Math.sin(az),cz=Math.cos(az);
+      return [cym*cz, sx*sy*cz-cxm*sz, cxm*sy*cz+sx*sz, cym*sz, sx*sy*sz+cxm*cz, cxm*sy*sz-sx*cz, -sy, sx*cym, cxm*cym];
+    }
+    function transform(p,m){
+      return {x:m[0]*p.x+m[1]*p.y+m[2]*p.z,y:m[3]*p.x+m[4]*p.y+m[5]*p.z,z:m[6]*p.x+m[7]*p.y+m[8]*p.z};
+    }
+    function glow(x,y,r,color,alpha){
+      const g=ctx.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,color.replace('ALPHA',alpha)); g.addColorStop(.18,color.replace('ALPHA',alpha*.42)); g.addColorStop(1,color.replace('ALPHA','0'));
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fill();
+    }
+    function draw(t){
+      const dt=Math.min((t-lastT)||16,35); lastT=t;
+      travelNow+=(travel-travelNow)*(1-Math.exp(-dt/180));
+      choicesEl.style.setProperty('--word-scale',String(1+Math.min(.12,Math.abs(travelNow-selected)*.12)));
+      spinY += reduced?0:.000045*dt;
+      targetY += dragging?0:(selected-1.5)*.000018*dt;
+      spinY += (targetY-spinY)*.035; spinX += (targetX-spinX)*.035; scaleNow += (scaleTarget-scaleNow)*.055;
+      pointerX+=(pointerTargetX-pointerX)*.055; pointerY+=(pointerTargetY-pointerY)*.055;
+      ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#02040a'; ctx.fillRect(0,0,W,H);
+      for(const s of stars){ const tw=s.a*(.7+.3*Math.sin(t*.0007+s.p)); ctx.fillStyle=`rgba(229,220,235,${tw})`; ctx.fillRect(s.x*W,s.y*H,s.s,s.s); }
+      const R=radius*scaleNow*1.15;
+      glow(cx,cy,R*1.55,'rgba(139,108,151,ALPHA)',.035);
+      glow(cx,cy,R*.85,'rgba(244,229,240,ALPHA)',.095);
+      ctx.globalCompositeOperation='lighter';
+      const coreMatrices=Array.from({length:9},(_,g)=>matrix(spinX+Math.sin(t*.00008+g)*.014,spinY*(.94+g*.006)+Math.sin(t*.000055+g*1.7)*.018,Math.sin(t*.00004+g*.8)*.012));
+      for(const p of sphere){
+        const q=transform(p,coreMatrices[p.g]), projected=project(q);
+        if(!projected)continue;
+        const {x,y}=projected;
+        if(x< -20||x>W+20||y< -20||y>H+20)continue;
+        const front=(q.z+1)/2, depth=.28+front*.72, tw=.78+.22*Math.sin(t*.0011+p.p);
+        const col=palette[p.c], size=Math.min(4,Math.max(.42,p.s*(.72+front*1.12)*projected.zoom));
+        const textClearance=.35+.65*Math.min(1,Math.hypot((x-cx)/2.5,y-cy)/65);
+        const alpha=(.21+depth*.7)*tw*projected.fade*textClearance;
+        ctx.fillStyle=`rgba(${col[0]},${col[1]},${col[2]},${alpha})`;
+        if(size<1.05) ctx.fillRect(x,y,size,size); else {ctx.beginPath();ctx.arc(x,y,size,0,TAU);ctx.fill();}
+      }
+      const cloudMatrices=Array.from({length:15},(_,g)=>{
+        const dir=g%2?1:-1, speed=.000012+(g%5)*.000004;
+        return matrix(spinX*.35+Math.sin(g*1.31)*.52+t*speed*dir,spinY*.28+g*.61+t*speed*(g%3-1),Math.cos(g*.83)*.56-t*speed*dir*.7);
+      });
+      for(const p of cloud){
+        const q=transform(p,cloudMatrices[p.g]), projected=project(q);
+        if(!projected)continue;
+        let {x,y}=projected;
+        if(x< -20||x>W+20||y< -20||y>H+20)continue;
+        const front=Math.max(0,Math.min(1,(q.z+2.2)/4.4));
+        const parallax=(front-.38)*R*.07; x+=pointerX*parallax; y+=pointerY*parallax;
+        if(pointerActive){
+          const px=cx+pointerX*W*.5, py=cy+pointerY*H*.5, dx=x-px, dy=y-py, dist=Math.hypot(dx,dy);
+          if(dist<125&&dist>1){ const force=(1-dist/125)*front*10; x+=dx/dist*force; y+=dy/dist*force; }
+        }
+        const col=palette[p.c], tw=.72+.28*Math.sin(t*.00085+p.p), size=Math.min(4,Math.max(.25,p.s*(.38+front*1.35)*projected.zoom));
+        const alpha=(.045+front*.48)*tw*projected.fade;
+        ctx.fillStyle=`rgba(${col[0]},${col[1]},${col[2]},${alpha})`;
+        if(size<1.1) ctx.fillRect(x,y,size,size); else {ctx.beginPath();ctx.arc(x,y,size,0,TAU);ctx.fill();}
+        if(p.spark>.996&&front>.55) glow(x,y,5+front*5,'rgba(246,232,244,ALPHA)',.1*front);
+      }
+      glow(cx-R*.15,cy-R*.12,R*.18,'rgba(252,240,247,ALPHA)',.075);
+      ctx.globalCompositeOperation='source-over'; requestAnimationFrame(draw);
+    }
+    function renderUI(animate=false){
+      const data=phases[phase]; question.textContent=data.q; eyebrow.textContent=data.e; choicesEl.replaceChildren(); counter.replaceChildren();
+      data.a.forEach((label,i)=>{
+        const b=document.createElement('button'); b.className='choice'+(i===selected?' active':''); b.textContent=label; b.type='button'; b.setAttribute('aria-current',i===selected?'true':'false');
+        b.onclick=()=>{ if(selected===i) confirmChoice(); else {selected=i; syncChoice();} }; choicesEl.append(b);
+        const mark=document.createElement('i'); if(i===selected) mark.className='active'; counter.append(mark);
+      });
+      if(animate){ question.animate([{opacity:0,transform:'translateY(-7px)'},{opacity:1,transform:'none'}],{duration:520,easing:'ease-out'}); }
+      syncZoom(); status.textContent=`${data.q} ${data.a[selected]}`;
+    }
+    function syncZoom(){ scaleTarget=.74; }
+    function syncChoice(){
+      [...choicesEl.children].forEach((b,i)=>{ b.classList.toggle('active',i===selected); b.setAttribute('aria-current',i===selected?'true':'false'); b.tabIndex=i===selected?0:-1; b.setAttribute('aria-hidden',i===selected?'false':'true'); });
+      [...counter.children].forEach((m,i)=>m.classList.toggle('active',i===selected)); syncZoom(); status.textContent=phases[phase].a[selected];
+    }
+    function step(dir){ const next=Math.max(0,Math.min(3,selected+dir)); if(next!==selected){ selected=next; travel=next; targetY+=dir*.34; syncChoice(); } }
+    function confirmChoice(){
+      flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+      if(phase===0){ phase=1; selected=0; travel=0; renderUI(true); }
+      else { status.textContent=`You chose ${phases[1].a[selected]}.`; targetY+=.7; }
+    }
+    addEventListener('wheel',e=>{
+      e.preventDefault();
+      const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?H:1);
+      travel=Math.max(0,Math.min(3,travel+Math.max(-160,Math.min(160,delta))/650));
+      targetY+=delta*.00035;
+      const next=Math.round(travel);
+      if(next!==selected){selected=next;syncChoice();}
+    },{passive:false});
+    canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
+    canvas.addEventListener('pointermove',e=>{
+      pointerActive=true; pointerTargetX=(e.clientX-cx)/(W*.5); pointerTargetY=(e.clientY-cy)/(H*.5);
+      if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;targetY+=dx*.006;targetX=Math.max(-.75,Math.min(.75,targetX+dy*.004));lastX=e.clientX;lastY=e.clientY
+    });
+    canvas.addEventListener('pointerleave',()=>{pointerActive=false;pointerTargetX=0;pointerTargetY=0});
+    canvas.addEventListener('pointerup',()=>dragging=false); canvas.addEventListener('pointercancel',()=>dragging=false);
+    addEventListener('keydown',e=>{ if(['ArrowDown','ArrowRight','ArrowUp','ArrowLeft','Enter',' '].includes(e.key))e.preventDefault(); if(['ArrowDown','ArrowRight'].includes(e.key))step(1); if(['ArrowUp','ArrowLeft'].includes(e.key))step(-1); if(e.key==='Enter'||e.key===' ')confirmChoice(); });
+    addEventListener('resize',resize); resize(); renderUI(); requestAnimationFrame(draw);
+  </script>
+<script src="/branches/portfolio-quiz.js"></script></body>
+</html>
