@@ -1,0 +1,1 @@
+import{t as e}from"./rsc-C3j0r0T0.js";import{t}from"./framework~index~app-page-cache-render~app-page-cache~page~layout~page~page~page~app-route-h~c000x2e8-MvwgMTLA.js";var n=e(()=>{throw Error(`Unexpectedly client reference export 'default' is called on server`)},`20e4448b1e2b`,`default`),r=t();function i(){return(0,r.jsx)(n,{})}export{i as default};
