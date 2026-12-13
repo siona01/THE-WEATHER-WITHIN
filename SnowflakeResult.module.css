@@ -1,0 +1,14 @@
+.page{min-height:100svh;display:grid;place-items:center;padding:clamp(28px,6vw,88px);background:radial-gradient(ellipse at 34% 48%,#fff 0%,#f4f6f6 58%,#e9edee 100%);color:#24282b;font-family:Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+.result{width:min(1160px,100%);display:grid;grid-template-columns:minmax(280px,1fr) minmax(300px,.82fr);align-items:center;gap:clamp(30px,7vw,110px)}
+.flake{margin:0;aspect-ratio:1;display:grid;place-items:center;min-width:0}
+.flake img{display:block;width:min(100%,min(66svh,640px));aspect-ratio:1;object-fit:contain;mix-blend-mode:multiply;filter:drop-shadow(0 14px 36px rgba(89,139,170,.16));animation:flake-arrive 1.3s cubic-bezier(.2,.75,.25,1) both}
+.copy{max-width:480px;padding:16px 0}
+.eyebrow{margin:0 0 30px;color:#7c888d;font-size:10px;letter-spacing:.2em;line-height:1.4}
+.copy h1,.empty h1{margin:0;font-size:clamp(40px,5vw,72px);font-weight:450;letter-spacing:-.065em;line-height:1.05}
+.label{margin:12px 0 32px;color:#71858d;font-size:clamp(15px,1.5vw,20px);letter-spacing:.12em}
+.description{max-width:420px;margin:0;color:#58646a;font-size:clamp(15px,1.25vw,18px);line-height:2;letter-spacing:.02em}
+.ending{margin:38px 0 0;padding-top:16px;border-top:1px solid rgba(36,40,43,.14);color:#778287;font-size:12px;letter-spacing:.08em}
+.empty{width:min(620px,100%);text-align:center}.empty h1{font-size:clamp(32px,5vw,54px)}.empty>p:not(.eyebrow){margin:22px 0;color:#68757b;line-height:1.8}.empty a{display:inline-block;margin-top:15px;padding:12px 18px;border:1px solid #9eacb1;font-size:11px;letter-spacing:.1em}
+@keyframes flake-arrive{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@media(max-width:760px){.page{padding:24px}.result{grid-template-columns:1fr;gap:10px;max-width:540px}.flake img{width:min(78vw,48svh,420px)}.copy{padding:0 8px 24px}.eyebrow{margin-bottom:20px}.copy h1{font-size:clamp(36px,10vw,55px)}.label{margin:9px 0 22px}.description{font-size:15px;line-height:1.9}.ending{margin-top:26px}}
+@media(prefers-reduced-motion:reduce){.flake img{animation:none}}
