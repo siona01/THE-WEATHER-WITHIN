@@ -1,5 +1,7 @@
-# User-supplied visual material
+Archive photography from Unsplash, used as illustrative memory prompts:
+- Pavan Trikutam: https://unsplash.com/photos/FrhpTKBreiU
+- Allan Carvalho: https://unsplash.com/photos/a7fsAK-1QpM
+- Bro Takes Photos: https://unsplash.com/photos/sQNVKYrmGmE
+- Deep Bhullar: https://unsplash.com/photos/orLY71ZQTc4
 
-Gallery order follows the original message: Figure 2 (map collage), Figure 3 (snowstorm mountain valley), Figure 4 (city), Figure 5 (Xijiang Miao celebration), Figure 6 (light and individual), Figure 7 (footprints).
-
-Figure 8: supplied sculpture photograph, filename credits Eloi Texias Pont, “el cuerpo, un mapa, un archivo”, @eloitexias. Used in SELF as an interactive tessellated photographic relief; this is not a 3D scan. Original photograph retained. All images were supplied by the project owner; original image authorship is not claimed by this website.
+Uploaded participant traces are processed in the browser. Original uploaded images are not stored.
