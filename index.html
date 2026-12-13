@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#F4F5F5" />
+  <meta name="description" content="An interactive reflection on the forces that shape us." />
+  <title>What Shaped You?</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%23070707'/%3E%3Cpath d='M18 19l8 27 6-17 6 17 8-27' fill='none' stroke='%23f2f0e9' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #15191a;
+      --muted: #71797c;
+      --line: rgba(21, 25, 26, .14);
+      --bg: #F4F5F5;
+      --accent: #52646b;
+      --ease: cubic-bezier(.2,.78,.16,1);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { width: 100%; min-height: 100%; margin: 0; background: var(--bg); }
+
+    body {
+      overflow: hidden;
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button { font: inherit; color: inherit; }
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .shell {
+      position: relative;
+      width: 100%;
+      height: 100svh;
+      min-height: 620px;
+      isolation: isolate;
+    }
+
+    .meta {
+      position: fixed;
+      z-index: 12;
+      top: 34px;
+      left: 38px;
+      font-size: .66rem;
+      letter-spacing: .18em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .counter {
+      position: fixed;
+      z-index: 12;
+      top: 34px;
+      right: 38px;
+      color: var(--muted);
+      font-size: .68rem;
+      letter-spacing: .16em;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      transition: opacity .7s var(--ease), visibility .7s;
+    }
+
+    .screen-one {
+      grid-template-rows: auto 1fr;
+      padding: clamp(72px, 9vh, 104px) clamp(28px, 7vw, 110px) clamp(34px, 5vh, 58px);
+    }
+
+    .title-wrap {
+      position: relative;
+      z-index: 3;
+      text-align: center;
+      transition: opacity .55s ease, transform .7s var(--ease), filter .55s ease;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: .66rem;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+    }
+
+    h1, h2 {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 500;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 4vw, 4.7rem);
+      line-height: .9;
+      letter-spacing: -.055em;
+    }
+
+    .object-stage {
+      position: relative;
+      align-self: stretch;
+      justify-self: stretch;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      transition: opacity .45s ease, transform .8s var(--ease), filter .5s ease;
+    }
+
+    .halo {
+      position: absolute;
+      width: min(51vw, 680px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,.9) 0, rgba(255,255,255,.32) 38%, transparent 69%);
+      transform: scale(.95);
+      opacity: .75;
+    }
+
+    #morphCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .object-name {
+      position: absolute;
+      bottom: clamp(4px, 1.6vh, 18px);
+      left: 50%;
+      z-index: 3;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      white-space: nowrap;
+      color: var(--ink);
+      font-size: .72rem;
+      letter-spacing: .29em;
+      text-transform: uppercase;
+      transition: opacity .22s ease, transform .45s var(--ease), filter .3s ease;
+    }
+
+    .object-name::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .object-name.changing { opacity: 0; transform: translate(-50%, 12px); filter: blur(5px); }
+
+    .controls {
+      position: absolute;
+      z-index: 5;
+      left: max(38px, 4vw);
+      top: 54%;
+      width: 172px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      transform: translateY(-50%);
+      transition: opacity .45s ease, transform .7s var(--ease), filter .5s ease;
+    }
+
+    .choice {
+      position: relative;
+      appearance: none;
+      border: 0;
+      width: 100%;
+      padding: 9px 0 9px 15px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: left;
+      font-size: clamp(.64rem, .9vw, .76rem);
+      letter-spacing: .17em;
+      text-transform: uppercase;
+      transition: color .3s ease, opacity .3s ease, transform .35s var(--ease);
+    }
+
+    .choice::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0;
+      transform: translateY(-50%) scale(.5);
+      transition: opacity .3s ease, transform .3s var(--ease);
+    }
+
+    .choice:hover, .choice:focus-visible { color: var(--ink); transform: translateX(4px); outline: none; }
+    .choice.active { color: var(--ink); font-weight: 600; }
+    .choice.active::before { opacity: 1; transform: translateY(-50%) scale(1); }
+
+    .choice-num {
+      display: inline-block;
+      width: 30px;
+      margin-right: 9px;
+      color: #92999b;
+      font-size: .58rem;
+      letter-spacing: .16em;
+    }
+
+    .confirm {
+      position: absolute;
+      z-index: 7;
+      right: max(38px, 4vw);
+      bottom: max(36px, 4vh);
+      display: grid;
+      min-width: 104px;
+      height: 42px;
+      padding: 0 22px;
+      place-items: center;
+      border: 1px solid rgba(21,25,26,.35);
+      border-radius: 999px;
+      background: rgba(244,245,245,.72);
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      font-size: .6rem;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      transform: scale(.75);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .4s ease, transform .5s var(--ease), color .3s ease, background .3s ease;
+    }
+
+    .confirm.visible { opacity: 1; pointer-events: auto; transform: scale(1); }
+    .confirm:hover, .confirm:focus-visible { outline: none; color: #fff; background: var(--accent); border-color: var(--accent); transform: translateY(-2px); }
+
+    .screen-one.leaving .title-wrap { opacity: 0; transform: translateY(-35px) scale(.94); filter: blur(12px); }
+    .screen-one.leaving .controls { opacity: 0; transform: translate(-18px, -50%); filter: blur(10px); }
+    .screen-one.leaving .object-stage { filter: blur(7px); }
+    .screen-one.leaving .confirm { opacity: 0; transform: scale(.5); pointer-events: none; }
+
+    .screen-two {
+      visibility: hidden;
+      opacity: 0;
+      padding: 60px clamp(28px, 8vw, 120px);
+      text-align: center;
+    }
+
+    .screen-two.active { visibility: visible; opacity: 1; }
+
+    .question-two {
+      width: min(100%, 980px);
+    }
+
+    .question-two h2 {
+      max-width: 840px;
+      margin: 0 auto clamp(54px, 8vh, 96px);
+      font-size: clamp(2.1rem, 5.8vw, 5.8rem);
+      line-height: .98;
+      letter-spacing: -.055em;
+    }
+
+    .word {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(30px);
+      filter: blur(10px);
+    }
+
+    .screen-two.active .word { animation: wordIn .8s var(--ease) forwards; animation-delay: calc(var(--i) * 65ms + 120ms); }
+
+    @keyframes wordIn { to { opacity: 1; transform: none; filter: blur(0); } }
+
+    .answers {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      gap: 12px;
+      background: transparent;
+      border: 0;
+      opacity: 0;
+      transform: translateY(18px);
+    }
+
+    .screen-two.active .answers { animation: answerIn .8s var(--ease) .65s forwards; }
+    @keyframes answerIn { to { opacity: 1; transform: none; } }
+
+    .answer {
+      position: relative;
+      min-height: 72px;
+      border: 0;
+      padding: 18px 10px;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      font-size: clamp(.74rem, 1vw, .88rem);
+      letter-spacing: .19em;
+      transition: color .38s ease, transform .48s var(--ease), text-shadow .38s ease;
+    }
+
+    .answer span { display: inline-block; transition: transform .48s var(--ease); }
+    .answer:hover, .answer:focus-visible, .answer.selected {
+      color: #347cff;
+      text-shadow: 0 0 8px rgba(52,124,255,.72), 0 0 22px rgba(52,124,255,.45);
+      outline: none;
+      transform: scale(1.12);
+    }
+    .answer:hover span, .answer:focus-visible span, .answer.selected span { transform: scale(1.08); }
+
+    .result {
+      min-height: 20px;
+      margin-top: 24px;
+      color: var(--muted);
+      font-size: .67rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .4s ease, transform .4s var(--ease);
+    }
+
+    .result.visible { opacity: 1; transform: none; }
+
+    .restart {
+      position: fixed;
+      z-index: 13;
+      left: 38px;
+      bottom: 34px;
+      border: 0;
+      padding: 0;
+      background: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: .64rem;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      opacity: 0;
+      pointer-events: none;
+      transition: color .3s ease, opacity .4s ease;
+    }
+
+    .screen-two.active ~ .restart { opacity: 1; pointer-events: auto; }
+    .restart:hover, .restart:focus-visible { color: var(--ink); outline: none; }
+
+    @media (max-width: 720px) {
+      .shell { min-height: 560px; }
+      .meta { top: 22px; left: 24px; }
+      .counter { top: 22px; right: 24px; }
+      .screen-one { padding: 66px 22px 28px; grid-template-rows: auto minmax(0, 1fr); }
+      h1 { font-size: clamp(2.1rem, 11vw, 3.3rem); }
+      .halo { width: 94vw; }
+      .object-name { bottom: 4px; }
+      .controls { left: 20px; top: 58%; width: 138px; gap: 2px; }
+      .choice { min-height: 38px; padding: 7px 0 7px 13px; letter-spacing: .08em; }
+      .choice-num { width: 24px; margin-right: 4px; }
+      .confirm { min-width: 88px; height: 38px; right: 24px; bottom: 112px; }
+      .screen-two { padding: 64px 22px; }
+      .question-two h2 { margin-bottom: 44px; }
+      .answers { grid-template-columns: 1fr 1fr; }
+      .answer { min-height: 64px; }
+      .restart { left: 24px; bottom: 22px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #snowCanvas { display: none; }
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+<style id="portfolio-nav-style">.portfolio-back{position:fixed;top:24px;left:28px;z-index:2147483647;color:inherit!important;font:500 10px/1.2 Arial,sans-serif!important;letter-spacing:.14em;text-decoration:none!important;opacity:.62;mix-blend-mode:difference;transition:opacity .25s}.portfolio-back:hover{opacity:1}body{transition:opacity .48s ease}.portfolio-route-leaving{opacity:0!important}@media(max-width:640px){.portfolio-back{top:18px;left:18px;font-size:9px}}</style></head>
+<body><a class="portfolio-back" href="/?chapter=observations&index=0#observations">← BACK TO OBSERVATIONS</a><script src="/branches/portfolio-nav.js"></script>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <main class="shell">
+    <div class="meta">01 — Reflection</div>
+    <div class="counter" aria-live="polite"><span id="currentNum">01</span> / 04</div>
+
+    <section class="screen screen-one" id="screenOne" aria-labelledby="mainTitle">
+      <header class="title-wrap">
+        <p class="eyebrow">Choose one instinctively</p>
+        <h1 id="mainTitle">WHAT SHAPED YOU?</h1>
+      </header>
+
+      <div class="object-stage" id="objectStage">
+        <div class="halo" aria-hidden="true"></div>
+        <canvas id="morphCanvas" aria-label="Selected symbolic object"></canvas>
+        <div class="object-name" id="objectName">A MEMORY</div>
+      </div>
+
+      <nav class="controls" aria-label="Choose what shaped you">
+        <button class="choice active" type="button" data-index="0" aria-pressed="true"><span class="choice-num">01</span>A MEMORY</button>
+        <button class="choice" type="button" data-index="1" aria-pressed="false"><span class="choice-num">02</span>A PERSON</button>
+        <button class="choice" type="button" data-index="2" aria-pressed="false"><span class="choice-num">03</span>A PLACE</button>
+        <button class="choice" type="button" data-index="3" aria-pressed="false"><span class="choice-num">04</span>A CHANGE</button>
+      </nav>
+
+      <button class="confirm visible" id="confirm" type="button" aria-label="Confirm A MEMORY">Confirm</button>
+    </section>
+
+    <section class="screen screen-two" id="screenTwo" aria-labelledby="secondQuestion" aria-hidden="true">
+      <div class="question-two">
+        <h2 id="secondQuestion" aria-label="When facing something unfamiliar, you tend to…">
+          <span class="word" style="--i:0">When</span>
+          <span class="word" style="--i:1">facing</span>
+          <span class="word" style="--i:2">something</span>
+          <span class="word" style="--i:3">unfamiliar,</span>
+          <span class="word" style="--i:4">you</span>
+          <span class="word" style="--i:5">tend</span>
+          <span class="word" style="--i:6">to…</span>
+        </h2>
+
+        <div class="answers" role="group" aria-label="Choose an answer">
+          <button type="button" class="answer"><span>OBSERVE</span></button>
+          <button type="button" class="answer"><span>APPROACH</span></button>
+          <button type="button" class="answer"><span>QUESTION</span></button>
+          <button type="button" class="answer"><span>FOLLOW</span></button>
+        </div>
+        <div class="result" id="result" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <button class="restart" id="restart" type="button">← Begin again</button>
+  </main>
+
+  <script>
+    (() => {
+      const items = [
+        { label: 'A MEMORY', src: 'assets/memory-glass.webp' },
+        { label: 'A PERSON', src: 'assets/person-glass.webp' },
+        { label: 'A PLACE', src: 'assets/place-glass.webp' },
+        { label: 'A CHANGE', src: 'assets/change-glass.webp' }
+      ];
+
+      const canvas = document.querySelector('#morphCanvas');
+      const ctx = canvas.getContext('2d');
+      const stage = document.querySelector('#objectStage');
+      const objectName = document.querySelector('#objectName');
+      const currentNum = document.querySelector('#currentNum');
+      const choices = [...document.querySelectorAll('.choice')];
+      const confirm = document.querySelector('#confirm');
+      const screenOne = document.querySelector('#screenOne');
+      const screenTwo = document.querySelector('#screenTwo');
+      const restart = document.querySelector('#restart');
+      const answers = [...document.querySelectorAll('.answer')];
+      const result = document.querySelector('#result');
+      const snowCanvas = document.querySelector('#snowCanvas');
+      const snowCtx = snowCanvas.getContext('2d');
+      const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let active = 0;
+      let previous = 0;
+      let transitionStart = 0;
+      let transitionDuration = prefersReduced ? 1 : 1320;
+      let transitioning = false;
+      let exploding = false;
+      let explosionStart = 0;
+      let raf = 0;
+      let pointerX = 0;
+      let pointerY = 0;
+      // Keep both canvases deliberately light so the Codex preview stays responsive
+      // on computers with shared GPU / system memory.
+      let dpr = 1;
+      let width = 0;
+      let height = 0;
+      let snowWidth = 0;
+      let snowHeight = 0;
+      let snowRaf = 0;
+      let snowLastFrame = 0;
+
+      function makeSnowSprite(type) {
+        const sprite = document.createElement('canvas');
+        const size = 72;
+        sprite.width = size;
+        sprite.height = size;
+        const spriteCtx = sprite.getContext('2d');
+        const gradient = spriteCtx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+        if (type === 'clear') {
+          gradient.addColorStop(0, 'rgba(78, 94, 100, .82)');
+          gradient.addColorStop(.24, 'rgba(91, 106, 111, .7)');
+          gradient.addColorStop(.56, 'rgba(105, 118, 122, .28)');
+          gradient.addColorStop(1, 'rgba(120, 132, 136, 0)');
+        } else if (type === 'soft') {
+          gradient.addColorStop(0, 'rgba(88, 102, 107, .5)');
+          gradient.addColorStop(.22, 'rgba(99, 112, 116, .38)');
+          gradient.addColorStop(.7, 'rgba(116, 127, 130, .12)');
+          gradient.addColorStop(1, 'rgba(125, 136, 139, 0)');
+        } else {
+          gradient.addColorStop(0, 'rgba(85, 99, 104, .3)');
+          gradient.addColorStop(.42, 'rgba(102, 115, 119, .18)');
+          gradient.addColorStop(1, 'rgba(125, 136, 139, 0)');
+        }
+        spriteCtx.fillStyle = gradient;
+        spriteCtx.fillRect(0, 0, size, size);
+        return sprite;
+      }
+
+      const snowSprites = {
+        clear: makeSnowSprite('clear'),
+        soft: makeSnowSprite('soft'),
+        haze: makeSnowSprite('haze')
+      };
+
+      function makeSmokeSprite(visible = false) {
+        const sprite = document.createElement('canvas');
+        const size = 96;
+        sprite.width = size;
+        sprite.height = size;
+        const spriteCtx = sprite.getContext('2d');
+        const gradient = spriteCtx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+        if (visible) {
+          gradient.addColorStop(0, 'rgba(92, 106, 111, .24)');
+          gradient.addColorStop(.28, 'rgba(102, 115, 119, .16)');
+          gradient.addColorStop(.68, 'rgba(116, 127, 130, .055)');
+          gradient.addColorStop(1, 'rgba(125, 136, 139, 0)');
+        } else {
+          gradient.addColorStop(0, 'rgba(0, 0, 0, 1)');
+          gradient.addColorStop(.38, 'rgba(0, 0, 0, .92)');
+          gradient.addColorStop(.76, 'rgba(0, 0, 0, .24)');
+          gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        }
+        spriteCtx.fillStyle = gradient;
+        spriteCtx.fillRect(0, 0, size, size);
+        return sprite;
+      }
+
+      const smokeEraseSprite = makeSmokeSprite(false);
+      const smokePuffSprite = makeSmokeSprite(true);
+      const smokeLayer = document.createElement('canvas');
+      const smokeLayerCtx = smokeLayer.getContext('2d');
+
+      const flakes = Array.from({ length: innerWidth < 720 ? 24 : 34 }, () => {
+        const depth = Math.pow(Math.random(), .82);
+        const layer = depth > .7 ? 'near' : depth > .35 ? 'middle' : 'far';
+        const sprite = layer === 'far' ? 'haze' : (Math.random() < .42 ? 'clear' : 'soft');
+        return {
+          layer,
+          sprite,
+          depth,
+          x: Math.random(),
+          y: Math.random(),
+          size: layer === 'near' ? 11 + Math.random() * 18 : layer === 'middle' ? 5 + Math.random() * 10 : 2 + Math.random() * 6,
+          speed: layer === 'near' ? .34 + Math.random() * .28 : layer === 'middle' ? .18 + Math.random() * .2 : .08 + Math.random() * .12,
+          drift: 6 + depth * 24,
+          phase: Math.random() * Math.PI * 2,
+          opacity: layer === 'near' ? .2 + Math.random() * .2 : layer === 'middle' ? .24 + Math.random() * .28 : .12 + Math.random() * .18,
+          aspect: .82 + Math.random() * .32
+        };
+      });
+
+      const images = Array(items.length);
+
+      function loadImage(index) {
+        if (images[index]) return images[index];
+        const image = new Image();
+        image.decoding = 'async';
+        image.addEventListener('load', () => draw(performance.now()), { once: true });
+        image.src = items[index].src;
+        images[index] = image;
+        return image;
+      }
+
+      const ease = t => 1 - Math.pow(1 - t, 4);
+      const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+
+      function resize() {
+        const rect = stage.getBoundingClientRect();
+        width = Math.max(1, rect.width);
+        height = Math.max(1, rect.height);
+        dpr = 1;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        draw(performance.now());
+      }
+
+      function resizeSnow() {
+        const ratio = .75;
+        snowWidth = innerWidth;
+        snowHeight = innerHeight;
+        snowCanvas.width = Math.round(snowWidth * ratio);
+        snowCanvas.height = Math.round(snowHeight * ratio);
+        snowCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      }
+
+      function drawSnow(now) {
+        if (prefersReduced) return;
+        if (document.hidden) {
+          snowRaf = 0;
+          return;
+        }
+        if (now - snowLastFrame < 50) {
+          snowRaf = requestAnimationFrame(drawSnow);
+          return;
+        }
+        const frameScale = snowLastFrame ? Math.min(2, (now - snowLastFrame) / 28) : 1;
+        snowLastFrame = now;
+        snowCtx.clearRect(0, 0, snowWidth, snowHeight);
+        for (const flake of flakes) {
+          flake.y += flake.speed * frameScale / Math.max(420, snowHeight);
+          if (flake.y > 1.05) {
+            flake.y = -.08;
+            flake.x = Math.random();
+          }
+          const sway = Math.sin(now * .00042 + flake.phase) * flake.drift;
+          const radius = flake.size;
+          snowCtx.globalAlpha = flake.opacity;
+          snowCtx.drawImage(
+            snowSprites[flake.sprite],
+            flake.x * snowWidth + sway - radius,
+            flake.y * snowHeight - radius * flake.aspect,
+            radius * 2,
+            radius * 2 * flake.aspect
+          );
+        }
+        snowCtx.globalAlpha = 1;
+        snowRaf = requestAnimationFrame(drawSnow);
+      }
+
+      function imageBox(image) {
+        const iw = image.naturalWidth || 1;
+        const ih = image.naturalHeight || 1;
+        const maxW = width * (innerWidth < 720 ? .88 : .56);
+        const maxH = height * .92;
+        const scale = Math.min(maxW / iw, maxH / ih);
+        const w = iw * scale;
+        const h = ih * scale;
+        return { x: (width - w) / 2 + (innerWidth < 720 ? width * .07 : 0), y: (height - h) / 2 + height * .025, w, h };
+      }
+
+      function drawBase(image, alpha = 1, offsetX = 0, offsetY = 0, scale = 1, blur = 0) {
+        if (!image.complete || !image.naturalWidth) return;
+        const b = imageBox(image);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.filter = blur ? `blur(${blur}px)` : 'none';
+        ctx.translate(width / 2 + offsetX, height / 2 + offsetY);
+        ctx.scale(scale, scale);
+        ctx.translate(-width / 2, -height / 2);
+        ctx.drawImage(image, b.x, b.y, b.w, b.h);
+        ctx.restore();
+      }
+
+      function drawSmoke(image, progress, incoming, strength = 1) {
+        if (!image.complete || !image.naturalWidth) return;
+        const b = imageBox(image);
+        const layerWidth = Math.max(1, Math.ceil(width));
+        const layerHeight = Math.max(1, Math.ceil(height));
+        if (smokeLayer.width !== layerWidth || smokeLayer.height !== layerHeight) {
+          smokeLayer.width = layerWidth;
+          smokeLayer.height = layerHeight;
+        }
+
+        const dissolve = incoming ? 1 - progress : progress;
+        smokeLayerCtx.clearRect(0, 0, layerWidth, layerHeight);
+        smokeLayerCtx.globalCompositeOperation = 'source-over';
+        smokeLayerCtx.globalAlpha = 1;
+        smokeLayerCtx.drawImage(image, b.x, b.y, b.w, b.h);
+        smokeLayerCtx.globalCompositeOperation = 'destination-out';
+
+        for (let i = 0; i < 44; i++) {
+          const seed = noise(i + 11, active * 19 + previous * 7 + 3);
+          const threshold = noise(i + 47, 13) * .72;
+          const local = clamp((dissolve - threshold) / .28, 0, 1);
+          if (local <= .001) continue;
+          const plume = ease(local);
+          const originX = b.x + b.w * noise(i + 5, 31);
+          const originY = b.y + b.h * noise(i + 23, 61);
+          const curl = Math.sin(i * 1.73 + progress * 7) * plume * (12 + seed * 34) * strength;
+          const rise = plume * (12 + seed * 72) * strength;
+          const radius = (10 + seed * 28) * (.38 + plume * .92);
+          smokeLayerCtx.globalAlpha = Math.min(1, local * 1.35);
+          smokeLayerCtx.drawImage(
+            smokeEraseSprite,
+            originX + curl - radius,
+            originY - rise - radius * .72,
+            radius * 2,
+            radius * 1.44
+          );
+        }
+
+        smokeLayerCtx.globalCompositeOperation = 'source-over';
+        smokeLayerCtx.globalAlpha = 1;
+        ctx.save();
+        ctx.globalAlpha = incoming ? ease(progress) : 1 - ease(progress) * .96;
+        ctx.drawImage(smokeLayer, 0, 0, width, height);
+        ctx.restore();
+
+        const haze = Math.sin(Math.PI * progress);
+        if (haze > .025) {
+          ctx.save();
+          for (let i = 0; i < 12; i++) {
+            const seed = noise(i + 101, active * 17 + previous * 29 + 5);
+            const x = b.x + b.w * noise(i + 37, 19) + Math.sin(progress * 8 + i * 1.4) * (10 + seed * 30);
+            const y = b.y + b.h * noise(i + 61, 43) - haze * (22 + seed * 82);
+            const radius = (12 + seed * 34) * (.75 + haze * .6) * strength;
+            ctx.globalAlpha = haze * (.24 + seed * .26);
+            ctx.drawImage(smokePuffSprite, x - radius, y - radius * .72, radius * 2, radius * 1.44);
+          }
+          ctx.restore();
+        }
+      }
+
+      const noise = (x, y) => {
+        const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+        return n - Math.floor(n);
+      };
+
+      function drawExplosion(image, t) {
+        drawSmoke(image, t, false, 1.45);
+      }
+
+      function draw(now) {
+        cancelAnimationFrame(raf);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+
+        if (exploding) {
+          const t = clamp((now - explosionStart) / 850, 0, 1);
+          drawExplosion(loadImage(active), ease(t));
+          if (t < 1) raf = requestAnimationFrame(draw);
+          return;
+        }
+
+        if (transitioning) {
+          const t = clamp((now - transitionStart) / transitionDuration, 0, 1);
+          const outgoing = clamp(t / .6, 0, 1);
+          const incoming = clamp((t - .34) / .66, 0, 1);
+          if (t < .68) drawSmoke(loadImage(previous), outgoing, false, 1.05);
+          if (t > .3) drawSmoke(loadImage(active), incoming, true, 1.05);
+          if (t < 1) raf = requestAnimationFrame(draw);
+          else {
+            transitioning = false;
+            objectName.classList.remove('changing');
+            draw(performance.now());
+          }
+          return;
+        }
+
+        drawBase(loadImage(active), 1, pointerX * 5, pointerY * 4, 1, 0);
+      }
+
+      function select(index) {
+        if (index === active || transitioning || exploding) return;
+        previous = active;
+        active = index;
+        loadImage(active);
+        transitionStart = performance.now();
+        transitioning = true;
+        objectName.classList.add('changing');
+        setTimeout(() => {
+          objectName.textContent = items[active].label;
+          objectName.classList.remove('changing');
+        }, prefersReduced ? 0 : 650);
+        choices.forEach((choice, i) => {
+          const selected = i === active;
+          choice.classList.toggle('active', selected);
+          choice.setAttribute('aria-pressed', String(selected));
+        });
+        currentNum.textContent = String(active + 1).padStart(2, '0');
+        confirm.setAttribute('aria-label', `Confirm ${items[active].label}`);
+        draw(transitionStart);
+      }
+
+      function enterSecondQuestion() {
+        if (exploding) return;
+        exploding = true;
+        explosionStart = performance.now();
+        screenOne.classList.add('leaving');
+        draw(explosionStart);
+        setTimeout(() => {
+          screenOne.style.visibility = 'hidden';
+          screenOne.setAttribute('aria-hidden', 'true');
+          screenTwo.classList.add('active');
+          screenTwo.setAttribute('aria-hidden', 'false');
+          screenTwo.querySelector('.answer').focus({ preventScroll: true });
+        }, prefersReduced ? 0 : 720);
+      }
+
+      function reset() {
+        answers.forEach(answer => answer.classList.remove('selected'));
+        result.classList.remove('visible');
+        result.textContent = '';
+        screenTwo.classList.remove('active');
+        screenTwo.setAttribute('aria-hidden', 'true');
+        screenOne.style.visibility = 'visible';
+        screenOne.setAttribute('aria-hidden', 'false');
+        screenOne.classList.remove('leaving');
+        exploding = false;
+        transitioning = false;
+        draw(performance.now());
+        choices[active].focus({ preventScroll: true });
+      }
+
+      choices.forEach(choice => choice.addEventListener('click', () => select(Number(choice.dataset.index))));
+      confirm.addEventListener('click', enterSecondQuestion);
+      restart.addEventListener('click', reset);
+
+      answers.forEach(answer => answer.addEventListener('click', () => {
+        answers.forEach(item => item.classList.toggle('selected', item === answer));
+        const value = answer.textContent.trim();
+        result.textContent = `Your instinct: ${value}`;
+        result.classList.add('visible');
+      }));
+
+      stage.addEventListener('pointermove', event => {
+        if (prefersReduced || transitioning || exploding) return;
+        const rect = stage.getBoundingClientRect();
+        pointerX += (((event.clientX - rect.left) / rect.width - .5) - pointerX) * .12;
+        pointerY += (((event.clientY - rect.top) / rect.height - .5) - pointerY) * .12;
+        draw(performance.now());
+      });
+
+      stage.addEventListener('pointerleave', () => {
+        pointerX = 0;
+        pointerY = 0;
+        if (!transitioning && !exploding) draw(performance.now());
+      });
+
+      choices.forEach(choice => {
+        choice.addEventListener('pointerenter', () => loadImage(Number(choice.dataset.index)), { passive: true });
+        choice.addEventListener('focus', () => loadImage(Number(choice.dataset.index)), { passive: true });
+      });
+      new ResizeObserver(resize).observe(stage);
+      window.addEventListener('resize', () => { resize(); resizeSnow(); }, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !prefersReduced && !snowRaf) snowRaf = requestAnimationFrame(drawSnow);
+      });
+      resize();
+      resizeSnow();
+      loadImage(active);
+      if (!prefersReduced) snowRaf = requestAnimationFrame(drawSnow);
+    })();
+  </script>
+<script src="/branches/portfolio-quiz.js"></script></body>
+</html>
